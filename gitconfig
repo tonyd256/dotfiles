@@ -1,7 +1,7 @@
 [user]
   name = Tony DiPasquale
   email = anthony.r.dipasquale@gmail.com
-  signingkey = 7EAC38AED6ADD61A
+  signingkey = ~/.ssh/id_ecdsa.pub
 [core]
   excludesfile = /Users/tony/.global_ignore
   editor = vim
@@ -35,7 +35,7 @@
 [diff "localizablestrings"]
   textconv = "iconv -f utf-16 -t utf-8"
 [gpg]
-	program = gpg2
+  format = ssh
 [init]
 	defaultBranch = main
 [pull]
