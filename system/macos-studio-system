@@ -1,0 +1,132 @@
+#!/bin/bash
+
+# macOS preferences, updated Dec 2026 for current macOS on a Mac Studio.
+# Run after the 'mac' script. Log out and back in for keyboard settings to apply.
+
+echo "Close System Settings so it doesn't overwrite these changes"
+osascript -e 'tell application "System Settings" to quit' 2>/dev/null
+
+# --- Keyboard -----------------------------------------------------------------
+
+echo "Enable full keyboard access for all controls (Tab through dialogs)"
+defaults write NSGlobalDomain AppleKeyboardUIMode -int 3
+
+echo "Disable press-and-hold for keys in favor of key repeat"
+defaults write NSGlobalDomain ApplePressAndHoldEnabled -bool false
+
+echo "Set a blazingly fast keyboard repeat rate"
+defaults write NSGlobalDomain KeyRepeat -int 2
+
+echo "Set a shorter delay until key repeat"
+defaults write NSGlobalDomain InitialKeyRepeat -int 12
+
+echo "Drag any window from anywhere by holding Ctrl+Cmd"
+defaults write NSGlobalDomain NSWindowShouldDragOnGesture -bool true
+
+echo "Disable smart quotes, smart dashes and auto-correct (they break code)"
+defaults write NSGlobalDomain NSAutomaticQuoteSubstitutionEnabled -bool false
+defaults write NSGlobalDomain NSAutomaticDashSubstitutionEnabled -bool false
+defaults write NSGlobalDomain NSAutomaticSpellingCorrectionEnabled -bool false
+
+# --- Finder -------------------------------------------------------------------
+
+echo "Finder: show hidden files by default"
+defaults write com.apple.finder AppleShowAllFiles -bool true
+
+echo "Finder: use column view by default"
+# Lowercase domain: the old script wrote to com.apple.Finder, which Finder never reads
+defaults write com.apple.finder FXPreferredViewStyle -string "clmv"
+
+echo "Finder: keep folders on top when sorting by name"
+defaults write com.apple.finder _FXSortFoldersFirst -bool true
+
+echo "Finder: open new windows in your home folder"
+defaults write com.apple.finder NewWindowTarget -string "PfHm"
+
+echo "Show all filename extensions"
+defaults write NSGlobalDomain AppleShowAllExtensions -bool true
+
+echo "Search the current folder by default"
+defaults write com.apple.finder FXDefaultSearchScope -string "SCcf"
+
+echo "Show path bar and status bar"
+defaults write com.apple.finder ShowPathbar -bool true
+defaults write com.apple.finder ShowStatusBar -bool true
+
+echo "Show full POSIX path as Finder window title"
+defaults write com.apple.finder _FXShowPosixPathInTitle -bool true
+
+echo "Disable the warning when changing a file extension"
+defaults write com.apple.finder FXEnableExtensionChangeWarning -bool false
+
+echo "Avoid creating .DS_Store files on network and USB volumes (SD cards, drives)"
+defaults write com.apple.desktopservices DSDontWriteNetworkStores -bool true
+defaults write com.apple.desktopservices DSDontWriteUSBStores -bool true
+
+echo "Show item info below desktop icons, and snap them to grid"
+# These keys only exist once Finder has run, so ignore errors on a brand-new account
+/usr/libexec/PlistBuddy -c "Set :DesktopViewSettings:IconViewSettings:showItemInfo true" \
+  ~/Library/Preferences/com.apple.finder.plist 2>/dev/null || true
+/usr/libexec/PlistBuddy -c "Set :DesktopViewSettings:IconViewSettings:arrangeBy grid" \
+  ~/Library/Preferences/com.apple.finder.plist 2>/dev/null || true
+
+echo "Show the ~/Library folder"
+chflags nohidden ~/Library
+
+# --- Save / print dialogs -----------------------------------------------------
+
+echo "Expand save and print panels by default"
+defaults write NSGlobalDomain NSNavPanelExpandedStateForSaveMode -bool true
+defaults write NSGlobalDomain NSNavPanelExpandedStateForSaveMode2 -bool true
+defaults write NSGlobalDomain PMPrintingExpandedStateForPrint -bool true
+defaults write NSGlobalDomain PMPrintingExpandedStateForPrint2 -bool true
+
+echo "Save new documents to disk, not iCloud, by default"
+defaults write NSGlobalDomain NSDocumentSaveNewDocumentsToCloud -bool false
+
+# --- Dock ---------------------------------------------------------------------
+
+echo "Make Dock icons of hidden applications translucent"
+defaults write com.apple.dock showhidden -bool true
+
+echo "Hide the recent apps section in the Dock"
+defaults write com.apple.dock show-recents -bool false
+
+# --- Screenshots --------------------------------------------------------------
+
+echo "Disable shadow in screenshots"
+defaults write com.apple.screencapture disable-shadow -bool true
+
+echo "Save screenshots to ~/Screenshots instead of the Desktop"
+mkdir -p "$HOME/Screenshots"
+defaults write com.apple.screencapture location -string "$HOME/Screenshots"
+
+# --- Cameras, cards and drives ------------------------------------------------
+
+echo "Don't open Photos/Image Capture when a camera or phone is plugged in"
+defaults -currentHost write com.apple.ImageCapture disableHotPlug -bool true
+
+echo "Don't offer every new drive for Time Machine"
+defaults write com.apple.TimeMachine DoNotOfferNewDisksForBackup -bool true
+
+echo "Stop the 'disk not ejected properly' notification (asks for your password)"
+sudo defaults write /Library/Preferences/SystemConfiguration/com.apple.DiskArbitration.diskarbitrationd.plist \
+  DADisableEjectNotification -bool true
+sudo pkill diskarbitrationd
+
+# --- Developer ----------------------------------------------------------------
+
+echo "Add a context menu item for showing the Web Inspector in web views"
+defaults write NSGlobalDomain WebKitDeveloperExtras -bool true
+
+echo "Fix random [ characters that appear when using Terminal.app"
+defaults write com.apple.Terminal AutoMarkPromptLines -bool false
+
+# --- Restart affected apps ----------------------------------------------------
+
+echo "Restarting Finder, Dock and SystemUIServer"
+for app in Finder Dock SystemUIServer; do
+  killall "$app" >/dev/null 2>&1
+done
+
+echo "Done. Log out and back in for the keyboard settings to take effect."
